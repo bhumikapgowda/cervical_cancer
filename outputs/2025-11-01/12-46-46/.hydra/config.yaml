@@ -1,0 +1,132 @@
+data:
+  dataset:
+    name: sipakmed
+    root: ${oc.env:SIPAKMED_ROOT,SingleCellPAP}
+    train_dir: ${dataset.root}/Training
+    test_dir: ${dataset.root}/Test
+    val_split: 0.1
+    stratified: true
+    random_seed: 42
+    num_classes: 5
+    class_names:
+    - Dyskeratotic
+    - Koilocytotic
+    - Metaplastic
+    - Parabasal
+    - Superficial-Intermediate
+    input_size: 224
+    normalization:
+      mean:
+      - 0.485
+      - 0.456
+      - 0.406
+      std:
+      - 0.229
+      - 0.224
+      - 0.225
+    augmentations:
+      train:
+      - type: horizontal_flip
+        p: 0.5
+      - type: vertical_flip
+        p: 0.2
+      - type: random_rotate
+        limit: 20
+        p: 0.5
+      - type: color_jitter
+        brightness: 0.15
+        contrast: 0.15
+        saturation: 0.15
+        hue: 0.05
+        p: 0.5
+      - type: random_resized_crop
+        scale:
+        - 0.8
+        - 1.0
+        ratio:
+        - 0.9
+        - 1.1
+      validation:
+      - type: center_crop
+        size: 224
+      test:
+      - type: center_crop
+        size: 224
+  dataloader:
+    batch_size: 32
+    num_workers: 4
+    pin_memory: true
+    persistent_workers: true
+    drop_last: false
+model:
+  architecture: resnet50
+  pretrained: true
+  in_channels: 3
+  num_classes: ${dataset.num_classes}
+  dropout_rate: 0.3
+  freeze_backbone: false
+  classifier_hidden_dim: 512
+training:
+  trainer:
+    max_epochs: 50
+    accelerator: auto
+    devices: auto
+    precision: 16
+    deterministic: true
+    log_every_n_steps: 25
+    gradient_clip_val: 1.0
+  optimizer:
+    name: adamw
+    lr: 0.0001
+    weight_decay: 0.0001
+  scheduler:
+    name: cosine_annealing
+    T_max: ${trainer.max_epochs}
+    eta_min: 1.0e-06
+  early_stopping:
+    monitor: val/f1_macro
+    mode: max
+    patience: 10
+  checkpoint:
+    monitor: val/f1_macro
+    mode: max
+    save_top_k: 2
+    every_n_epochs: 1
+  logger:
+    wandb:
+      enabled: true
+      project: ${project_name}
+      entity: null
+      offline: false
+    tensorboard:
+      enabled: true
+      save_dir: ${output_dir}/tensorboard
+  loss:
+    name: focal
+    alpha: null
+    gamma: 2.0
+  class_weights:
+    enabled: true
+    strategy: inverse_frequency
+ensemble:
+  strategy: soft_voting
+  base_models:
+  - resnet50
+  - efficientnet_b3
+  - vit_b16
+  weights:
+    resnet50: 1.0
+    efficientnet_b3: 1.0
+    vit_b16: 1.0
+  meta_learner:
+    enabled: false
+    name: logistic_regression
+    params:
+      max_iter: 200
+      C: 1.0
+  use_handcrafted_features: true
+seed: 42
+project_name: sipakmed-ensemble
+output_dir: outputs
+experiment_tag: baseline
+debug: false

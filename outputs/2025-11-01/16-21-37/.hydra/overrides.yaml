@@ -1,0 +1,6 @@
+- +experimenttag=sanity
+- training.trainer.max_epochs=5
+- debug=true
+- data.dataset.root=C:/Users/91988/OneDrive/Desktop/Pap Smear Dataset
+- data.dataset.train_dir=C:/Users/91988/OneDrive/Desktop/Pap Smear Dataset/train
+- data.dataset.test_dir=C:/Users/91988/OneDrive/Desktop/Pap Smear Dataset/test

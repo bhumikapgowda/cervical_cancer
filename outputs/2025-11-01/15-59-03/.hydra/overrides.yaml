@@ -1,0 +1,3 @@
+- +experimenttag=sanity
+- training.trainer.max_epochs=5
+- debug=true
